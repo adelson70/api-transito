@@ -7,12 +7,16 @@ import compression from 'compression'
 import session from 'express-session'
 import helmet from 'helmet'
 import { loadMunicipiosDataset } from './services/ibgeService'
+import { loadBR101Municipios } from './services/osmService'
 import { loadCacheFromDisk } from './services/trafficService'
 import { loadConfigFromCache, startPolling } from './services/configManager'
 import { loadAuth } from './services/authService'
 
 const app = express()
 const PORT = process.env.PORT || 3000
+
+// Trust proxy (Cloudflare tunnel)
+app.set('trust proxy', 1)
 
 // Security headers
 app.use(helmet({
@@ -57,6 +61,7 @@ loadConfigFromCache()
 loadAuth()
 
 loadMunicipiosDataset().then(() => {
+  loadBR101Municipios()
   startPolling()
   console.log('Polling inicial iniciado.')
 })

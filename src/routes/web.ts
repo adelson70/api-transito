@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { getAnalysis, getPoints, getEtag, getCachedPublicHtml, setCachedPublicHtml, getCachedAdminHtml, setCachedAdminHtml } from '../services/cacheLayer'
 import * as configManager from '../services/configManager'
 import * as ibgeService from '../services/ibgeService'
+import { isDataFresh, pollAllPoints } from '../services/trafficService'
 
 const router = Router()
 
@@ -17,7 +18,13 @@ router.get('/', (_req, res) => {
 })
 
 // Partial público (auto-refresh HTMX) — com cache HTML pré-renderizado
-router.get('/partials/public-dashboard', (req, res) => {
+router.get('/partials/public-dashboard', async (req, res) => {
+  // Se dados estão velhos, força polling antes de responder
+  const config = configManager.getConfig()
+  if (!isDataFresh(config.intervalMinutes)) {
+    try { await pollAllPoints() } catch (e) { /* usa dados em cache mesmo */ }
+  }
+
   const currentEtag = getEtag()
 
   if (req.headers['if-none-match'] === currentEtag) {
@@ -31,7 +38,7 @@ router.get('/partials/public-dashboard', (req, res) => {
     res.render('partials/public-dashboard/public-dashboard', {
       data: getAnalysis(),
       points: getPoints(),
-      intervalMinutes: configManager.getConfig().intervalMinutes,
+      intervalMinutes: config.intervalMinutes,
     }, (err: Error | null, rendered: string) => {
       if (err) { res.status(500).send('Erro interno'); return }
       setCachedPublicHtml(rendered)
@@ -48,7 +55,13 @@ router.get('/partials/public-dashboard', (req, res) => {
 })
 
 // Partial admin (dashboard completo) — com cache HTML pré-renderizado
-router.get('/partials/dashboard', (req, res) => {
+router.get('/partials/dashboard', async (req, res) => {
+  // Se dados estão velhos, força polling antes de responder
+  const config = configManager.getConfig()
+  if (!isDataFresh(config.intervalMinutes)) {
+    try { await pollAllPoints() } catch (e) { /* usa dados em cache mesmo */ }
+  }
+
   const currentEtag = getEtag()
 
   if (req.headers['if-none-match'] === currentEtag) {
@@ -61,7 +74,7 @@ router.get('/partials/dashboard', (req, res) => {
     res.render('partials/dashboard/dashboard', {
       data: getAnalysis(),
       points: getPoints(),
-      config: configManager.getConfig(),
+      config,
     }, (err: Error | null, rendered: string) => {
       if (err) { res.status(500).send('Erro interno'); return }
       setCachedAdminHtml(rendered)

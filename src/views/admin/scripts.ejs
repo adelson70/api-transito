@@ -170,6 +170,13 @@
     .then(cfg => {
       currentConfig = cfg;
       updateReqDisplay();
+      // Reseta selects
+      sel.selectedIndex = 0;
+      document.getElementById('estado-select').selectedIndex = 0;
+      document.getElementById('municipio-select').innerHTML = '<option value="">Selecione o estado primeiro</option>';
+      document.getElementById('municipio-select').disabled = true;
+      // Refresh dashboard para mostrar novo ponto
+      htmx.trigger(document.body, 'refreshDashboard');
     });
   });
 

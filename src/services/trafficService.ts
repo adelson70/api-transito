@@ -130,6 +130,11 @@ async function fetchPoint(point: MonitoringPoint): Promise<PointTrafficData> {
       timestamp: new Date(),
     }
   } catch (err: any) {
+    const status = err.response?.status
+    let errorMsg = err.message || 'Erro ao consultar API'
+    if (status === 400) {
+      errorMsg = 'Coordenadas inválidas — regenere: npx tsx scripts/gerar-br101.ts'
+    }
     return {
       point,
       currentSpeed: 0,
@@ -138,7 +143,7 @@ async function fetchPoint(point: MonitoringPoint): Promise<PointTrafficData> {
       roadClosure: false,
       confidence: 0,
       timestamp: new Date(),
-      error: err.message || 'Erro ao consultar API',
+      error: errorMsg,
     }
   }
 }
@@ -190,6 +195,15 @@ export async function pollAllPoints(force = false): Promise<void> {
 
 export function getLatestData(): PointTrafficData[] {
   return Array.from(store.values())
+}
+
+export async function fetchSinglePoint(point: MonitoringPoint): Promise<PointTrafficData> {
+  const result = await fetchPoint(point)
+  store.set(result.point.id, result)
+  saveCacheToDisk()
+  const { invalidateCache } = require('./cacheLayer')
+  invalidateCache()
+  return result
 }
 
 export function removePointData(id: string): void {

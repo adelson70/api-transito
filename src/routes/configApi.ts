@@ -2,7 +2,8 @@ import { Router, Request, Response, NextFunction } from 'express'
 import { refreshLimiter, pointsLimiter } from '../config/rateLimit'
 import * as ibgeService from '../services/ibgeService'
 import * as configManager from '../services/configManager'
-import { pollAllPoints, setRequestCount, getRequestStats } from '../services/trafficService'
+import { pollAllPoints, setRequestCount, getRequestStats, fetchSinglePoint } from '../services/trafficService'
+import { getBR101Coords } from '../services/osmService'
 
 const router = Router()
 
@@ -45,13 +46,23 @@ router.get('/config', (_req: Request, res: Response) => {
 
 // === Rotas protegidas (requer login) ===
 
-router.post('/points', requireApiAuth, pointsLimiter, (req: Request, res: Response) => {
+router.post('/points', requireApiAuth, pointsLimiter, async (req: Request, res: Response) => {
   const { id, name, lat, lon, state } = req.body
   if (!id || !name || lat == null || lon == null || !state) {
     res.status(400).json({ error: 'Campos obrigatórios: id, name, lat, lon, state' })
     return
   }
-  configManager.addPoint({ id, name, lat: Number(lat), lon: Number(lon), state })
+
+  // Usa coordenadas da BR-101 pré-calculadas (do JSON gerado pelo script)
+  const ibgeId = parseInt(id.replace('ibge-', ''), 10)
+  const br101 = getBR101Coords(ibgeId)
+  const finalLat = br101 ? br101.lat : Number(lat)
+  const finalLon = br101 ? br101.lon : Number(lon)
+
+  const point = { id, name, lat: finalLat, lon: finalLon, state }
+  configManager.addPoint(point)
+  // Atualização otimista: busca dados do novo ponto antes de responder
+  try { await fetchSinglePoint(point) } catch (e) { /* ponto aparece com erro */ }
   res.set('HX-Trigger', 'refreshDashboard')
   res.json(configManager.getConfig())
 })

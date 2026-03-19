@@ -27,7 +27,6 @@ export function addPoint(point: MonitoringPoint): void {
   if (activePoints.some(p => p.id === point.id)) return
   activePoints.push(point)
   saveConfigToCache()
-  if (autoRefresh) restartPolling()
 }
 
 export function removePoint(id: string): void {

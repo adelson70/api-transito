@@ -9,7 +9,13 @@
       "WebFetch(domain:servicodados.ibge.gov.br)",
       "WebFetch(domain:raw.githubusercontent.com)",
       "Bash(npm run:*)",
-      "Bash(grep -r \"setInterval\\\\|setRefresh\\\\|hx-trigger\\\\|hx-swap\" /c/Users/Adelson/Documents/PROJETOS/Eu/api-transito/src --include=*.ejs --include=*.ts)"
+      "Bash(grep -r \"setInterval\\\\|setRefresh\\\\|hx-trigger\\\\|hx-swap\" /c/Users/Adelson/Documents/PROJETOS/Eu/api-transito/src --include=*.ejs --include=*.ts)",
+      "Bash(where cloudflared:*)",
+      "Bash(cloudflared tunnel:*)",
+      "Bash(find c:UsersAdelsonDocumentsPROJETOSEuapi-transitosrc -type f -name *.ejs -o -name *.ts -o -name *.js)",
+      "WebFetch(domain:overpass-api.de)",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); [print\\(f''''{k}: lat={v[point][lat]}, lon={v[point][lon]}, name={v[point][name]}, state={v[point][state]}''''\\) for k,v in d.get\\(''''points'''',{}\\).items\\(\\)]\")",
+      "Bash(node -e \"const d=JSON.parse\\(require\\(''''fs''''\\).readFileSync\\(0,''''utf8''''\\)\\); Object.entries\\(d.points||{}\\).forEach\\(\\([k,v]\\)=>console.log\\(k,JSON.stringify\\(v.point\\)\\)\\)\")"
     ]
   }
 }

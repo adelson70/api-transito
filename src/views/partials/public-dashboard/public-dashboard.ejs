@@ -66,6 +66,11 @@
 </div>
 <script>
 (function() {
+  var _triggered = false;
+  var _retryCount = 0;
+  var MAX_RETRIES = 3;
+  var RETRY_DELAY = 15000; // 15s entre retries
+
   function updateFreshness() {
     var el = document.getElementById('data-freshness');
     var nextEl = document.getElementById('next-update');
@@ -87,9 +92,27 @@
     if (nextEl) {
       var nextMs = analyzedAt.getTime() + (interval * 60 * 1000) - now;
       if (nextMs <= 0) {
-        nextEl.textContent = ' | Atualizando...';
-        nextEl.className = 'data-stale';
+        if (_retryCount >= MAX_RETRIES) {
+          nextEl.textContent = ' | Aguardando próximo ciclo...';
+          nextEl.className = 'data-moderate';
+        } else {
+          nextEl.textContent = ' | Atualizando...';
+          nextEl.className = 'data-stale';
+        }
+        // Dispara refresh com retry limitado
+        if (!_triggered && _retryCount < MAX_RETRIES) {
+          _triggered = true;
+          _retryCount++;
+          var dash = document.getElementById('dashboard-content');
+          if (dash && typeof htmx !== 'undefined') {
+            htmx.trigger(dash, 'refreshNow');
+          }
+          // Permite novo retry após delay
+          setTimeout(function() { _triggered = false; }, RETRY_DELAY);
+        }
       } else {
+        _triggered = false;
+        _retryCount = 0;
         var nextMin = Math.floor(nextMs / 60000);
         var nextSec = Math.floor((nextMs % 60000) / 1000);
         var nextLabel = nextMin > 0 ? nextMin + 'min ' + nextSec + 's' : nextSec + 's';
