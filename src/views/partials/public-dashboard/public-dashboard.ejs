@@ -1,6 +1,35 @@
+<%
+  var avgRatio = 0;
+  var validPoints = 0;
+  points.forEach(function(p) { if (!p.error) { avgRatio += p.speedRatio; validPoints++; } });
+  avgRatio = validPoints > 0 ? avgRatio / validPoints : 0.7;
+
+  var statusEmoji = '🚗';
+  var statusLabel = 'NORMAL';
+  var animClass = 'anim-car';
+  if (data.overallStatus === 'critical') {
+    statusEmoji = '🚶';
+    statusLabel = 'CRITICO';
+    animClass = 'anim-walk';
+  } else if (data.overallStatus === 'attention') {
+    statusEmoji = '🚲';
+    statusLabel = 'ALERTA';
+    animClass = 'anim-bike';
+  } else if (avgRatio >= 0.8) {
+    statusEmoji = '🚀';
+    statusLabel = 'EXCELENTE';
+    animClass = 'anim-rocket';
+  }
+%>
+
 <div class="status-banner status-<%= data.overallStatus %>">
-  Status: <strong><%= data.overallStatus.toUpperCase() %></strong>
-  &mdash; <%= data.summary %>
+  <div class="status-main">
+    <span class="status-emoji <%= animClass %>"><%= statusEmoji %></span>
+    <div class="status-info">
+      <span class="status-label">Status: <strong><%= statusLabel %></strong></span>
+      <span class="status-summary"><%= data.summary %></span>
+    </div>
+  </div>
 </div>
 
 <% if (data.alerts.length > 0) { %>
@@ -39,15 +68,17 @@
           <td class="<%= p.speedRatio < 0.2 ? 'speed-severe' : p.speedRatio < 0.5 ? 'speed-moderate' : 'speed-normal' %>">
             <%= Math.round(p.speedRatio * 100) %>%
           </td>
-          <td>
+          <td class="status-cell">
             <% if (p.roadClosure) { %>
-              <span class="speed-severe">FECHADA</span>
+              <span class="speed-severe point-status"><span class="point-emoji anim-walk">🚶</span> FECHADA</span>
             <% } else if (p.speedRatio < 0.2) { %>
-              <span class="speed-severe">CRITICO</span>
+              <span class="speed-severe point-status"><span class="point-emoji anim-walk">🚶</span> CRITICO</span>
             <% } else if (p.speedRatio < 0.5) { %>
-              <span class="speed-moderate">ALERTA</span>
+              <span class="speed-moderate point-status"><span class="point-emoji anim-bike">🚲</span> ALERTA</span>
+            <% } else if (p.speedRatio >= 0.8) { %>
+              <span class="speed-normal point-status"><span class="point-emoji anim-rocket">🚀</span> EXCELENTE</span>
             <% } else { %>
-              <span class="speed-normal">NORMAL</span>
+              <span class="speed-normal point-status"><span class="point-emoji anim-car">🚗</span> NORMAL</span>
             <% } %>
           </td>
         <% } %>

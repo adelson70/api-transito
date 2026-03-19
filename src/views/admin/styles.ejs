@@ -32,16 +32,54 @@
   .toggle-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: transform 0.2s; }
   .toggle-switch.active::after { transform: translateX(18px); }
 
-  .status-banner { padding: 14px 20px; border-radius: 8px; margin-bottom: 16px; color: #fff; font-size: 1rem; }
-  .status-normal { background: #2e7d32; }
-  .status-attention { background: #f57f17; }
-  .status-critical { background: #c62828; }
+  /* === Status Banner === */
+  .status-banner { padding: 16px 20px; border-radius: 10px; margin-bottom: 16px; color: #fff; font-size: 1rem; overflow: hidden; }
+  .status-main { display: flex; align-items: center; gap: 14px; }
+  .status-emoji { font-size: 2rem; line-height: 1; display: inline-block; }
+  .status-info { display: flex; flex-direction: column; gap: 2px; }
+  .status-label { font-size: 1.05rem; font-weight: 600; }
+  .status-summary { font-size: 0.85rem; opacity: 0.9; }
+  .status-normal { background: linear-gradient(135deg, #2e7d32, #43a047); }
+  .status-attention { background: linear-gradient(135deg, #e65100, #f57f17); }
+  .status-critical { background: linear-gradient(135deg, #b71c1c, #c62828); }
+
+  /* === Emoji animations === */
+  .anim-walk { animation: walk 0.6s ease-in-out infinite; }
+  .anim-bike { animation: bike 0.4s ease-in-out infinite; }
+  .anim-car { animation: car 1s ease-in-out infinite; }
+  .anim-rocket { animation: rocket 0.5s ease-in-out infinite; }
+
+  @keyframes walk {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25% { transform: translateY(-2px) rotate(-5deg); }
+    75% { transform: translateY(-2px) rotate(5deg); }
+  }
+  @keyframes bike {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+  @keyframes car {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(3px); }
+  }
+  @keyframes rocket {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-4px) scale(1.1); }
+  }
+
+  /* === Per-point status === */
+  .status-cell { white-space: nowrap; }
+  .point-status { display: inline-flex; align-items: center; gap: 4px; }
+  .point-emoji { font-size: 0.95rem; display: inline-block; }
+
+  /* === Alerts === */
   .alerts { margin-bottom: 16px; }
   .alert-item { padding: 8px 12px; border-radius: 6px; margin-bottom: 6px; font-size: 0.85rem; }
   .alert-closure { background: #ffcdd2; color: #b71c1c; }
   .alert-severe_slowdown { background: #ffe0b2; color: #e65100; }
   .alert-moderate_slowdown { background: #fff9c4; color: #f57f17; }
 
+  /* === Table === */
   table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
   th { background: #37474f; color: #fff; padding: 8px 10px; text-align: left; font-size: 0.8rem; }
   th[title] { cursor: help; }
@@ -51,6 +89,8 @@
   .speed-moderate { color: #f57f17; font-weight: bold; }
   .speed-severe { color: #c62828; font-weight: bold; }
   .error-text { color: #999; font-style: italic; }
+
+  /* === Footer === */
   .footer { margin-top: 16px; font-size: 0.75rem; color: #999; }
   .data-fresh { color: #2e7d32; }
   .data-moderate { color: #f57f17; }
