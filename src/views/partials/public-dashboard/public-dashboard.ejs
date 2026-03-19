@@ -1,0 +1,61 @@
+<div class="status-banner status-<%= data.overallStatus %>">
+  Status: <strong><%= data.overallStatus.toUpperCase() %></strong>
+  &mdash; <%= data.summary %>
+</div>
+
+<% if (data.alerts.length > 0) { %>
+  <div class="alerts">
+    <h3>Alertas (<%= data.anomalyCount %>)</h3>
+    <% data.alerts.forEach(function(alert) { %>
+      <div class="alert-item alert-<%= alert.type %>">
+        <strong><%= alert.pointName %> (<%= alert.state %>)</strong> &mdash; <%= alert.detail %>
+      </div>
+    <% }) %>
+  </div>
+<% } %>
+
+<h3>Pontos Monitorados (<%= data.pointCount %>)</h3>
+<table>
+  <thead>
+    <tr>
+      <th>Local</th>
+      <th>UF</th>
+      <th title="Velocidade atual no trecho neste momento (km/h)">Atual &#9432;</th>
+      <th title="Velocidade de fluxo livre — quando a via está sem congestionamento (km/h)">Livre &#9432;</th>
+      <th title="Percentual: (Atual / Livre) × 100. Quanto menor, pior o tráfego. Abaixo de 50% = Alerta, abaixo de 20% = Crítico">Ratio &#9432;</th>
+      <th title="NORMAL (≥50%) | ALERTA (20%-50%) | CRITICO (<20%) | FECHADA (via bloqueada)">Status &#9432;</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% points.forEach(function(p) { %>
+      <tr>
+        <td><%= p.point.name %></td>
+        <td><%= p.point.state %></td>
+        <% if (p.error) { %>
+          <td colspan="4" class="error-text"><%= p.error %></td>
+        <% } else { %>
+          <td><%= Math.round(p.currentSpeed) %> km/h</td>
+          <td><%= Math.round(p.freeFlowSpeed) %> km/h</td>
+          <td class="<%= p.speedRatio < 0.2 ? 'speed-severe' : p.speedRatio < 0.5 ? 'speed-moderate' : 'speed-normal' %>">
+            <%= Math.round(p.speedRatio * 100) %>%
+          </td>
+          <td>
+            <% if (p.roadClosure) { %>
+              <span class="speed-severe">FECHADA</span>
+            <% } else if (p.speedRatio < 0.2) { %>
+              <span class="speed-severe">CRITICO</span>
+            <% } else if (p.speedRatio < 0.5) { %>
+              <span class="speed-moderate">ALERTA</span>
+            <% } else { %>
+              <span class="speed-normal">NORMAL</span>
+            <% } %>
+          </td>
+        <% } %>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>
+
+<div class="footer">
+  Atualizado em: <%= data.analyzedAt.toLocaleString('pt-BR') %>
+</div>

@@ -1,0 +1,32 @@
+{
+  "name": "api-transito",
+  "version": "1.0.0",
+  "description": "Monitor de tráfego BR-101 - Detecção de possíveis paralisações",
+  "main": "dist/app.js",
+  "scripts": {
+    "dev": "nodemon --exec ts-node app.ts",
+    "build": "tsc && node scripts/copy-views.js",
+    "start": "node dist/app.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.0",
+    "bcryptjs": "^3.0.3",
+    "compression": "^1.8.1",
+    "dotenv": "^16.4.0",
+    "ejs": "^3.1.10",
+    "express": "^4.21.0",
+    "express-rate-limit": "^8.3.1",
+    "express-session": "^1.19.0",
+    "helmet": "^8.1.0"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/compression": "^1.8.1",
+    "@types/express": "^5.0.0",
+    "@types/express-session": "^1.18.2",
+    "@types/node": "^22.0.0",
+    "nodemon": "^3.1.0",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.6.0"
+  }
+}

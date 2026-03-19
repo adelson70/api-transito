@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monitor de Transito - Tempo Real</title>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <%- include('styles') %>
+</head>
+<body>
+  <div class="container">
+    <h1>Monitor de Transito - Tempo Real</h1>
+
+    <div id="dashboard-content"
+      hx-get="/partials/public-dashboard"
+      hx-trigger="every 600s, refreshNow"
+      hx-swap="innerHTML">
+
+      <% if (error) { %>
+        <div class="status-banner status-critical">Erro: <%= error %></div>
+      <% } else { %>
+        <%- include('../partials/public-dashboard/public-dashboard', { data, points }) %>
+      <% } %>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'visible') {
+        htmx.trigger('#dashboard-content', 'refreshNow');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<script>
+  // === State ===
+  let currentConfig = <%- JSON.stringify(config) %>;
+  let autoRefreshTimer = null;
+
+  // === Init ===
+  document.addEventListener('DOMContentLoaded', function() {
+    updateReqDisplay();
+    setupAutoRefresh();
+    loadEstados();
+  });
+
+  // === Update config after HTMX dashboard swap ===
+  document.getElementById('dashboard-content').addEventListener('htmx:afterSwap', function() {
+    const meta = document.getElementById('dashboard-meta');
+    if (meta) {
+      currentConfig.pointCount = parseInt(meta.dataset.pointCount) || currentConfig.pointCount;
+      currentConfig.requestStats = {
+        used: parseInt(meta.dataset.reqUsed) || 0,
+        remaining: parseInt(meta.dataset.reqRemaining) || 0,
+        limit: 2500,
+      };
+      updateReqDisplay();
+    }
+  });
+
+  // === Req/Day Display ===
+  function updateReqDisplay() {
+    const el = document.getElementById('req-display');
+    const req = currentConfig.pointCount * Math.round(1440 / currentConfig.intervalMinutes);
+    el.textContent = req + ' req/dia';
+    el.className = 'req-display ' + (req > 2500 ? 'req-danger' : req > 2000 ? 'req-warn' : 'req-ok');
+  }
+
+  // === Auto Refresh ===
+  function setupAutoRefresh() {
+    clearAutoRefresh();
+    if (currentConfig.autoRefresh) {
+      const ms = currentConfig.intervalMinutes * 60 * 1000;
+      autoRefreshTimer = setInterval(function() {
+        htmx.trigger('#dashboard-content', 'refreshDashboard');
+      }, ms);
+    }
+  }
+  function clearAutoRefresh() {
+    if (autoRefreshTimer) { clearInterval(autoRefreshTimer); autoRefreshTimer = null; }
+  }
+
+  // === Toggle Auto Refresh ===
+  document.getElementById('toggle-label').addEventListener('click', function() {
+    currentConfig.autoRefresh = !currentConfig.autoRefresh;
+    document.getElementById('toggle-switch').className = 'toggle-switch' + (currentConfig.autoRefresh ? ' active' : '');
+    document.getElementById('toggle-text').textContent = currentConfig.autoRefresh ? 'ON' : 'OFF';
+    setupAutoRefresh();
+    fetch('/api/config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ autoRefresh: currentConfig.autoRefresh })
+    });
+  });
+
+  // === Interval Change ===
+  document.getElementById('interval-select').addEventListener('change', function() {
+    currentConfig.intervalMinutes = Number(this.value);
+    updateReqDisplay();
+    setupAutoRefresh();
+    fetch('/api/config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ intervalMinutes: currentConfig.intervalMinutes })
+    });
+  });
+
+  // === IBGE: Load Estados (server cache.json) ===
+  function loadEstados() {
+    const sel = document.getElementById('estado-select');
+    fetch('/api/ibge/estados')
+      .then(r => r.json())
+      .then(estados => {
+        sel.innerHTML = '<option value="">Selecione...</option>';
+        estados.forEach(function(e) {
+          sel.innerHTML += '<option value="' + e.sigla + '">' + e.sigla + ' - ' + e.nome + '</option>';
+        });
+      })
+      .catch(function() {
+        sel.innerHTML = '<option value="">Erro ao carregar</option>';
+      });
+  }
+
+  // === Estado → Municipios (server cache.json) ===
+  document.getElementById('estado-select').addEventListener('change', function() {
+    const uf = this.value;
+    const munSel = document.getElementById('municipio-select');
+    if (!uf) {
+      munSel.innerHTML = '<option value="">Selecione o estado primeiro</option>';
+      munSel.disabled = true;
+      return;
+    }
+    munSel.disabled = true;
+    munSel.innerHTML = '<option>Carregando...</option>';
+
+    fetch('/api/ibge/municipios/' + uf)
+      .then(r => r.json())
+      .then(function(municipios) {
+        const active = getActivePointIds();
+        const filtered = municipios.filter(function(m) {
+          if (active.ids.has('ibge-' + m.id)) return false;
+          if (active.names.has(m.nome.toLowerCase())) return false;
+          return true;
+        });
+
+        munSel.innerHTML = '<option value="">Selecione...</option>';
+        if (filtered.length === 0) {
+          munSel.innerHTML = '<option value="">Todos já monitorados</option>';
+        } else {
+          filtered.forEach(function(m) {
+            const opt = document.createElement('option');
+            opt.value = m.id;
+            opt.dataset.lat = m.lat;
+            opt.dataset.lon = m.lon;
+            opt.dataset.uf = m.uf;
+            opt.dataset.nome = m.nome;
+            opt.textContent = m.nome;
+            munSel.appendChild(opt);
+          });
+        }
+        munSel.disabled = false;
+      })
+      .catch(function() {
+        munSel.innerHTML = '<option value="">Erro ao carregar</option>';
+      });
+  });
+
+  function getActivePointIds() {
+    const ids = new Set();
+    const names = new Set();
+    document.querySelectorAll('#dashboard-content .btn-danger').forEach(function(btn) {
+      const url = btn.getAttribute('hx-delete') || '';
+      const id = url.replace('/api/points/', '');
+      if (id) ids.add(id);
+      const row = btn.closest('tr');
+      if (row) {
+        const cityName = row.querySelector('td:first-child').textContent.trim();
+        if (cityName) names.add(cityName.toLowerCase());
+      }
+    });
+    return { ids, names };
+  }
+
+  // === Add Point ===
+  document.getElementById('btn-add').addEventListener('click', function() {
+    const sel = document.getElementById('municipio-select');
+    const opt = sel.options[sel.selectedIndex];
+    if (!opt || !opt.value) return;
+
+    const point = {
+      id: 'ibge-' + opt.value,
+      name: opt.dataset.nome,
+      lat: Number(opt.dataset.lat),
+      lon: Number(opt.dataset.lon),
+      state: opt.dataset.uf,
+    };
+
+    fetch('/api/points', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(point)
+    })
+    .then(r => r.json())
+    .then(cfg => {
+      currentConfig = cfg;
+      updateReqDisplay();
+    });
+  });
+
+  // === Listen for configUpdated from server ===
+  document.body.addEventListener('configUpdated', function() {
+    fetch('/api/config').then(r => r.json()).then(cfg => {
+      currentConfig = cfg;
+      updateReqDisplay();
+    });
+  });
+
+  // === Handle delete buttons (delegated) ===
+  document.getElementById('dashboard-content').addEventListener('click', function(e) {
+    const btn = e.target.closest('.btn-danger');
+    if (!btn) return;
+    const url = btn.getAttribute('hx-delete');
+    if (!url) return;
+    e.preventDefault();
+    fetch(url, { method: 'DELETE' })
+      .then(r => r.json())
+      .then(cfg => {
+        currentConfig = cfg;
+        updateReqDisplay();
+        htmx.trigger('#dashboard-content', 'refreshDashboard');
+      });
+  });
+</script>

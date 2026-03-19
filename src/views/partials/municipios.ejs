@@ -1,0 +1,4 @@
+<option value="">Selecione...</option>
+<% municipios.forEach(function(m) { %>
+  <option value="<%= m.id %>" data-lat="<%= m.lat %>" data-lon="<%= m.lon %>" data-uf="<%= m.uf %>" data-nome="<%= m.nome %>"><%= m.nome %></option>
+<% }) %>

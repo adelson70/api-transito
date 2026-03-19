@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monitor de Transito</title>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <%- include('styles') %>
+</head>
+<body>
+  <div class="container">
+    <h1>Monitor de Transito - Tempo Real</h1>
+
+    <!-- Control Panel -->
+    <div class="panel">
+      <div class="panel-title">Painel de Controle</div>
+
+      <div class="panel-row">
+        <label class="toggle-label" id="toggle-label">
+          Auto-refresh:
+          <div id="toggle-switch" class="toggle-switch <%= config.autoRefresh ? 'active' : '' %>"></div>
+          <span id="toggle-text"><%= config.autoRefresh ? 'ON' : 'OFF' %></span>
+        </label>
+
+        <label>
+          Intervalo:
+          <select id="interval-select">
+            <% [1,2,5,10,15,30,60].forEach(function(m) { %>
+              <option value="<%= m %>" <%= config.intervalMinutes === m ? 'selected' : '' %>><%= m %> min</option>
+            <% }) %>
+          </select>
+        </label>
+
+        <button class="btn-primary" id="btn-refresh"
+          hx-post="/api/refresh"
+          hx-swap="none">
+          Atualizar Agora
+          <span class="htmx-indicator"> ...</span>
+        </button>
+
+        <span id="req-display" class="req-display"><%= config.reqPerDay %> req/dia</span>
+      </div>
+
+      <div class="panel-row">
+        <label>
+          Estado:
+          <select id="estado-select">
+            <option value="">Carregando...</option>
+          </select>
+        </label>
+
+        <label>
+          Municipio:
+          <select id="municipio-select" disabled>
+            <option value="">Selecione o estado primeiro</option>
+          </select>
+        </label>
+
+        <button class="btn-success" id="btn-add">Adicionar Ponto</button>
+      </div>
+    </div>
+
+    <!-- Dashboard Content -->
+    <div id="dashboard-content"
+      hx-get="/partials/dashboard"
+      hx-trigger="refreshDashboard from:body"
+      hx-swap="innerHTML">
+
+      <% if (error) { %>
+        <div class="status-banner status-critical">Erro: <%= error %></div>
+      <% } else { %>
+        <%- include('../partials/dashboard/dashboard', { data, points, config }) %>
+      <% } %>
+    </div>
+  </div>
+
+  <%- include('scripts') %>
+</body>
+</html>

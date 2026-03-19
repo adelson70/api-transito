@@ -1,0 +1,4 @@
+<option value="">Selecione...</option>
+<% estados.forEach(function(e) { %>
+  <option value="<%= e.sigla %>"><%= e.sigla %> - <%= e.nome %></option>
+<% }) %>

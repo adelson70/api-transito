@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find /c/Users/Adelson/Documents/PROJETOS/Eu/api-transito -type f -name *)",
+      "WebFetch(domain:developer.tomtom.com)",
+      "Bash(npm install:*)",
+      "Bash(npx tsc:*)",
+      "WebSearch",
+      "WebFetch(domain:servicodados.ibge.gov.br)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(npm run:*)",
+      "Bash(grep -r \"setInterval\\\\|setRefresh\\\\|hx-trigger\\\\|hx-swap\" /c/Users/Adelson/Documents/PROJETOS/Eu/api-transito/src --include=*.ejs --include=*.ts)"
+    ]
+  }
+}
