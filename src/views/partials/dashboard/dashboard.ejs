@@ -64,8 +64,49 @@
 </table>
 
 <div class="footer">
-  Atualizado em: <%= data.analyzedAt.toLocaleString('pt-BR') %>
+  <span id="admin-freshness"
+    data-analyzed-at="<%= data.analyzedAt.toISOString() %>"
+    data-interval="<%= config.intervalMinutes %>">
+    Atualizado em: <%= data.analyzedAt.toLocaleString('pt-BR') %>
+  </span>
+  <span id="admin-next-update"></span>
   | Requisicoes hoje: <strong><%= config.requestStats.used %></strong> de 2.500
   | Restam: <strong><%= config.requestStats.remaining %></strong>
 </div>
+<script>
+(function() {
+  function updateAdminFreshness() {
+    var el = document.getElementById('admin-freshness');
+    var nextEl = document.getElementById('admin-next-update');
+    if (!el) return;
+    var analyzedAt = new Date(el.getAttribute('data-analyzed-at'));
+    var interval = parseInt(el.getAttribute('data-interval'), 10) || 10;
+    var now = Date.now();
+
+    var diffMs = now - analyzedAt.getTime();
+    var diffMin = Math.floor(diffMs / 60000);
+    var diffSec = Math.floor((diffMs % 60000) / 1000);
+    var agoLabel = diffMin > 0 ? diffMin + 'min ' + diffSec + 's' : diffSec + 's';
+    var cls = diffMin < 5 ? 'data-fresh' : diffMin < 15 ? 'data-moderate' : 'data-stale';
+    el.className = cls;
+    el.textContent = 'Atualizado em: ' + analyzedAt.toLocaleString('pt-BR') + ' (' + agoLabel + ' atrás)';
+
+    if (nextEl) {
+      var nextMs = analyzedAt.getTime() + (interval * 60 * 1000) - now;
+      if (nextMs <= 0) {
+        nextEl.textContent = ' | Atualizando...';
+        nextEl.className = 'data-stale';
+      } else {
+        var nextMin = Math.floor(nextMs / 60000);
+        var nextSec = Math.floor((nextMs % 60000) / 1000);
+        var nextLabel = nextMin > 0 ? nextMin + 'min ' + nextSec + 's' : nextSec + 's';
+        nextEl.textContent = ' | Próxima em: ' + nextLabel;
+        nextEl.className = 'data-fresh';
+      }
+    }
+  }
+  updateAdminFreshness();
+  setInterval(updateAdminFreshness, 1000);
+})();
+</script>
 <div id="dashboard-meta" data-point-count="<%= data.pointCount %>" data-req-used="<%= config.requestStats.used %>" data-req-remaining="<%= config.requestStats.remaining %>" style="display:none"></div>

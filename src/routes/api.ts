@@ -14,7 +14,7 @@ router.get('/status', statusLimiter, (req, res) => {
   }
 
   res.set('ETag', currentEtag)
-  res.set('Cache-Control', 'public, max-age=60')
+  res.set('Cache-Control', 'no-cache')
   res.type('json').send(getApiJson())
 })
 

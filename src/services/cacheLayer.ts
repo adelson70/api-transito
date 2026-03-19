@@ -2,6 +2,14 @@ import { getLatestData, PointTrafficData } from './trafficService'
 import { analyze, AnalysisResult } from './analyzer'
 import * as configManager from './configManager'
 
+export function getCacheAge(): { ageMs: number; timestamp: Date; ttlMs: number } {
+  const ts = cacheTimestamp || Date.now()
+  const ageMs = Date.now() - ts
+  const config = configManager.getConfig()
+  const ttlMs = config.intervalMinutes * 60 * 1000
+  return { ageMs, timestamp: new Date(ts), ttlMs }
+}
+
 // Cache pré-computado — recalculado apenas quando o polling traz dados novos
 let cachedAnalysis: AnalysisResult | null = null
 let cachedPoints: PointTrafficData[] = []
@@ -37,8 +45,14 @@ function ensureFresh(): void {
   etag = `"${cacheTimestamp.toString(36)}"` // ETag leve baseado no timestamp
 
   // Pré-serializa o JSON da API
+  const config = configManager.getConfig()
   cachedApiJson = JSON.stringify({
     ...cachedAnalysis,
+    cache: {
+      updatedAt: new Date(cacheTimestamp).toISOString(),
+      ttlSeconds: config.intervalMinutes * 60,
+      pollingIntervalMinutes: config.intervalMinutes,
+    },
     points: points.map(d => ({
       id: d.point.id,
       name: d.point.name,

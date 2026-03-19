@@ -5,11 +5,13 @@ import * as ibgeService from '../services/ibgeService'
 
 const router = Router()
 
-// Tela pública (somente leitura)
+// Tela pública (somente leitura) — no-store impede cache no F5
 router.get('/', (_req, res) => {
+  res.set('Cache-Control', 'no-store')
   res.render('public/public', {
     data: getAnalysis(),
     points: getPoints(),
+    intervalMinutes: configManager.getConfig().intervalMinutes,
     error: null,
   })
 })
@@ -29,18 +31,19 @@ router.get('/partials/public-dashboard', (req, res) => {
     res.render('partials/public-dashboard/public-dashboard', {
       data: getAnalysis(),
       points: getPoints(),
+      intervalMinutes: configManager.getConfig().intervalMinutes,
     }, (err: Error | null, rendered: string) => {
       if (err) { res.status(500).send('Erro interno'); return }
       setCachedPublicHtml(rendered)
       res.set('ETag', currentEtag)
-      res.set('Cache-Control', 'public, max-age=60')
+      res.set('Cache-Control', 'no-cache')
       res.send(rendered)
     })
     return
   }
 
   res.set('ETag', currentEtag)
-  res.set('Cache-Control', 'public, max-age=60')
+  res.set('Cache-Control', 'no-cache')
   res.send(html)
 })
 

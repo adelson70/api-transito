@@ -57,5 +57,48 @@
 </table>
 
 <div class="footer">
-  Atualizado em: <%= data.analyzedAt.toLocaleString('pt-BR') %>
+  <span id="data-freshness"
+    data-analyzed-at="<%= data.analyzedAt.toISOString() %>"
+    data-interval="<%= intervalMinutes %>">
+    Atualizado em: <%= data.analyzedAt.toLocaleString('pt-BR') %>
+  </span>
+  <span id="next-update"></span>
 </div>
+<script>
+(function() {
+  function updateFreshness() {
+    var el = document.getElementById('data-freshness');
+    var nextEl = document.getElementById('next-update');
+    if (!el) return;
+    var analyzedAt = new Date(el.getAttribute('data-analyzed-at'));
+    var interval = parseInt(el.getAttribute('data-interval'), 10) || 10;
+    var now = Date.now();
+
+    // Tempo desde última atualização
+    var diffMs = now - analyzedAt.getTime();
+    var diffMin = Math.floor(diffMs / 60000);
+    var diffSec = Math.floor((diffMs % 60000) / 1000);
+    var agoLabel = diffMin > 0 ? diffMin + 'min ' + diffSec + 's' : diffSec + 's';
+    var cls = diffMin < 5 ? 'data-fresh' : diffMin < 15 ? 'data-moderate' : 'data-stale';
+    el.className = cls;
+    el.textContent = 'Atualizado em: ' + analyzedAt.toLocaleString('pt-BR') + ' (' + agoLabel + ' atrás)';
+
+    // Próxima atualização
+    if (nextEl) {
+      var nextMs = analyzedAt.getTime() + (interval * 60 * 1000) - now;
+      if (nextMs <= 0) {
+        nextEl.textContent = ' | Atualizando...';
+        nextEl.className = 'data-stale';
+      } else {
+        var nextMin = Math.floor(nextMs / 60000);
+        var nextSec = Math.floor((nextMs % 60000) / 1000);
+        var nextLabel = nextMin > 0 ? nextMin + 'min ' + nextSec + 's' : nextSec + 's';
+        nextEl.textContent = ' | Próxima atualização em: ' + nextLabel;
+        nextEl.className = 'data-fresh';
+      }
+    }
+  }
+  updateFreshness();
+  setInterval(updateFreshness, 1000);
+})();
+</script>
